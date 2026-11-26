@@ -1,0 +1,56 @@
+# O Rango da aula 1, em .NET 10, com peças de verdade. Suba com ./subir.sh e abra http://localhost:8080
+name: rango
+x-rango: &rango
+  image: rango-dotnet:local
+  build: .
+  environment: &ambiente { TZ: America/Sao_Paulo }
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: rango, POSTGRES_PASSWORD: rango, POSTGRES_DB: rango }
+    volumes: [ "./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro" ]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "rango"], interval: 2s, retries: 30 }
+  redis:
+    image: redis:7-alpine
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    environment: { RABBITMQ_DEFAULT_USER: rango, RABBITMQ_DEFAULT_PASS: rango }
+    ports: [ "15672:15672" ]   # a tela do RabbitMQ (usuário e senha: rango), para mostrar a fila de verdade
+    healthcheck: { test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"], interval: 3s, retries: 40 }
+  toxiproxy:
+    image: ghcr.io/shopify/toxiproxy:2.12.0
+  terceiros:
+    <<: *rango
+    command: ["dotnet", "/app/terceiros/Rango.Terceiros.dll"]
+  app1: &app
+    <<: *rango
+    command: ["dotnet", "/app/api/Rango.Api.dll"]
+    environment: { <<: *ambiente, NOME: app1 }
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      redis: { condition: service_started }
+  app2:
+    <<: *app
+    environment: { <<: *ambiente, NOME: app2, COPIA: "2" }
+  localizacao:
+    <<: *rango
+    command: ["dotnet", "/app/localizacao/Rango.Localizacao.dll"]
+    depends_on:
+      rabbitmq: { condition: service_healthy }
+      redis: { condition: service_started }
+  nginx:
+    image: nginx:1.27-alpine
+    volumes: [ "./nginx.conf:/etc/nginx/nginx.conf:ro" ]
+    ports: [ "8081:80" ]       # o Rango pelo load balancer, para chamar à mão (curl, Insomnia)
+    depends_on: [ app1, app2 ]
+  painel:
+    <<: *rango
+    command: ["dotnet", "/app/painel/Rango.Painel.dll"]
+    ports: [ "8080:8080" ]
+    depends_on:
+      nginx: { condition: service_started }
+      toxiproxy: { condition: service_started }
+      terceiros: { condition: service_started }
+      localizacao: { condition: service_started }
+      rabbitmq: { condition: service_healthy }

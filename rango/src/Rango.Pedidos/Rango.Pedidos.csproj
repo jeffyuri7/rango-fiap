@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Módulo Pedidos: o pedido e o seu entregador. Usa o Catálogo, o Pagamento e os Avisos pela API pública deles. Só ele toca o esquema pedidos. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../Rango.Plataforma/Rango.Plataforma.csproj" />
+    <ProjectReference Include="../Rango.Catalogo/Rango.Catalogo.csproj" />
+    <ProjectReference Include="../Rango.Pagamento/Rango.Pagamento.csproj" />
+    <ProjectReference Include="../Rango.Avisos/Rango.Avisos.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Npgsql" Version="10.0.3" />
+    <PackageReference Include="Dapper" Version="2.1.89" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Só os testes enxergam o que é internal (para testar o circuit breaker e os dados em memória). -->
+    <InternalsVisibleTo Include="Rango.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Módulo Catálogo: os restaurantes e os cardápios. A API pública é a classe ModuloCatalogo; o resto é internal. Só ele toca o esquema catalogo do banco. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../Rango.Plataforma/Rango.Plataforma.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Npgsql" Version="10.0.3" />
+    <PackageReference Include="Dapper" Version="2.1.89" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Só os testes enxergam o que é internal (para testar o circuit breaker e os dados em memória). -->
+    <InternalsVisibleTo Include="Rango.Tests" />
+  </ItemGroup>
+</Project>

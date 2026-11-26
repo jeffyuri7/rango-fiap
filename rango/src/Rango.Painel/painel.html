@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rango · painel</title>
+<style>
+:root{--navy:#0b2545;--ac:#1d5fbf;--ac2:#eaf2fc;--ac3:#cfe0f7;--ink:#13202f;--mut:#5b6b7f;--bd:#c5d0de;--bd2:#93a3b8;--bg:#f2f5f9;
+--ok:#1f8a4c;--okf:#e8f6ee;--am:#b7791f;--amf:#fff4d6;--er:#c62f3f;--erf:#fdecee;--yel:#fff9b1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.35 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:var(--navy);color:#fff;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:10px 16px;border-top:5px solid var(--ac)}
+header h1{font-size:19px;margin:0 8px 0 0}
+.grupo{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.grupo>span{font-size:12px;color:#8fb8ec;text-transform:uppercase;letter-spacing:.05em;margin-right:2px}
+button{font:inherit;font-size:13px;border:1px solid var(--bd2);background:#fff;color:var(--ink);border-radius:7px;padding:5px 10px;cursor:pointer}
+button:hover{border-color:var(--ac)}
+header button{background:#13335c;color:#fff;border-color:#2c4f7c}
+button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+button.perigo.on{background:var(--er);border-color:var(--er)}
+.badge{font-size:12px;background:#13335c;border-radius:20px;padding:3px 10px;color:#cfe0f7}
+main{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:12px;padding:12px}
+.card{background:#fff;border:1px solid var(--bd);border-radius:10px;padding:10px 12px}
+.card h2{font-size:13px;margin:0 0 6px;color:var(--ac);text-transform:uppercase;letter-spacing:.05em}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+#diag svg{width:100%;height:auto;display:block}
+.graficos svg{width:100%;height:auto;display:block}
+.graficos{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.num{font-size:13px;color:var(--mut)} .num b{color:var(--ink);font-size:16px}
+canvas{width:100%;height:230px;display:block;background:#f7f9fc;border-radius:8px}
+.prob{border-top:1px solid #e3e9f1;padding:7px 0}
+.prob:first-of-type{border-top:0}
+.prob .t{font-weight:700;font-size:13px;margin-bottom:5px}
+.prob .t i{font-style:normal;color:var(--mut);font-weight:400}
+.linha{display:flex;gap:6px;flex-wrap:wrap}
+.res{font-size:13px}
+.res table{border-collapse:collapse;width:100%}
+.res td{padding:2px 4px;border-bottom:1px solid #eef2f7}
+.res td.ms{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.res .obs{color:var(--er)}
+.ok{color:var(--ok)} .er{color:var(--er)}
+#log{font:12px/1.4 ui-monospace,Menlo,monospace;color:#33445a;max-height:150px;overflow:auto;white-space:pre-wrap}
+.apps{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.chip{font-size:12px;border:1px solid var(--bd);border-radius:20px;padding:2px 9px;background:#f7f9fc}
+/* tela larga: tudo numa tela só, sem rolar; o que sobra (resultados, log) rola dentro do próprio cartão */
+@media (min-width:1101px){
+  html,body{height:100%}
+  body{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+  header{flex:0 0 auto}
+  main{flex:1 1 auto;min-height:0;grid-template-rows:minmax(0,1fr)}
+  .col{min-height:0}
+  #diag{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+  #diag svg{flex:1 1 auto;min-height:0;height:100%}
+  .graficos{flex:0 0 auto}
+  canvas{height:clamp(80px,13vh,200px)}
+  /* resultados e log lado a lado, no espaço que sobra; cada um rola por dentro */
+  .embaixo{flex:1 1 0;min-height:90px;display:grid;grid-template-columns:1fr 1fr;gap:inherit}
+  .embaixo>.card{min-height:0;overflow:auto}
+  #log{max-height:none}
+}
+@media (min-width:1101px) and (max-height:860px){
+  .card{padding:7px 10px}
+  .prob{padding:4px 0}
+  .prob .t{margin-bottom:3px}
+  button{padding:4px 9px;font-size:12.5px}
+  main{gap:8px;padding:8px}
+  .col{gap:8px}
+}
+@media (min-width:1101px) and (max-width:1500px){
+  main{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+}
+/* tela muito baixa: se mesmo assim não couber, só a coluna da direita rola; o diagrama e os gráficos ficam parados */
+@media (min-width:1101px){ .col:last-child{overflow-y:auto} }
+@media (max-width:1100px){main{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Rango · painel</h1>
+  <span class="badge" id="modo">…</span>
+  <div class="grupo" id="versoes"><span>versão</span></div>
+  <div class="grupo" id="cargas"><span>carga</span></div>
+  <div class="grupo"><button id="zerar">zerar tudo</button></div>
+</header>
+<main>
+  <div class="col">
+    <div class="card" id="diag"><h2 id="titdiag">O que está rodando</h2><svg id="svg" viewBox="40 185 1090 625"></svg></div>
+    <div class="graficos">
+      <div class="card"><h2>Cardápio · GET</h2><div class="num" id="ncard"></div><svg id="gcard" viewBox="0 0 520 120"></svg></div>
+      <div class="card"><h2>Pedido · POST</h2><div class="num" id="nped"></div><svg id="gped" viewBox="0 0 520 120"></svg></div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="card"><h2>A cidade</h2><canvas id="mapa" width="760" height="460"></canvas>
+      <div class="num" id="npos"></div><div class="apps" id="apps"></div></div>
+    <div class="card" id="controles">
+      <h2>Os problemas</h2>
+      <div class="prob"><div class="t">Um pedido <i>· o trace (1.6)</i></div><div class="linha"><button data-a="pedido">Fazer um pedido</button></div></div>
+      <div class="prob"><div class="t">Bloco 2 · A cascata <i>(2.2)</i></div><div class="linha">
+        <button class="perigo" data-rede="pagamento" data-atraso="8000">Pagamento a 8 s</button>
+        <button data-rede="pagamento" data-atraso="0">Pagamento normal</button>
+        <button data-cfg="timeout_ms" data-on="3000" data-off="0">Timeout 3 s</button>
+        <button data-cfg="circuit_breaker">Circuit breaker</button>
+        <button data-cfg="bulkhead">Bulkhead no pagamento</button></div></div>
+      <div class="prob"><div class="t">Bloco 3 · O restaurante <i>(3.2)</i></div><div class="linha">
+        <button class="perigo" data-rede="restaurante" data-atraso="3000">Restaurante a 3 s</button>
+        <button class="perigo" data-rede="restaurante" data-fora="1">Restaurante fora</button>
+        <button data-rede="restaurante" data-atraso="0" data-fora="0">Restaurante normal</button>
+        <button data-cfg="aviso" data-on="fila" data-off="sincrono">Aviso na fila</button></div></div>
+      <div class="prob"><div class="t">Bloco 4 · Sexta, 20h <i>(4.3: use a carga "jantar 10×")</i></div><div class="linha">
+        <button data-cfg="cache">Cache</button>
+        <button data-cfg="instancias" data-on="2" data-off="1">2 instâncias</button>
+        <button data-a="preco">Mudar um preço</button></div></div>
+      <div class="prob"><div class="t">Bloco 5 · A corrida <i>(5.4)</i></div><div class="linha">
+        <button data-cfg="aceite_seguro">Condição na gravação</button>
+        <button data-a="corrida">50 entregadores aceitam</button></div></div>
+      <div class="prob"><div class="t">5 · As posições <i>(v5)</i></div><div class="linha">
+        <button data-cfg="posicoes" data-on="servico" data-off="banco">Localização separada</button></div></div>
+    </div>
+    <div class="embaixo">
+      <div class="card res" id="resultados"><h2>Resultados</h2><div id="rpedido" class="num">Faça um pedido para ver o tempo de cada etapa.</div><div id="rcorrida"></div><div id="rpreco"></div></div>
+      <div class="card"><h2>O que os apps contam</h2><div id="log"></div></div>
+    </div>
+  </div>
+</main>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+let E = null;  // o último estado vindo do painel
+const COR = {ok:['#e8f6ee','#1f8a4c'], am:['#fff4d6','#b7791f'], er:['#fdecee','#c62f3f']};
+const POS = {cli:[70,290,150,80], ent:[70,430,150,80], lb:[243,350,130,100], cache:[235,200,115,95], app:[400,330,210,130],
+  db:[400,540,150,125], disj:[660,215,165,75], fila:[660,362,165,70], gw:[880,210,230,85], rest:[880,330,230,85],
+  push:[880,455,230,85], loc:[400,700,230,88]};
+const NOMES_VERSAO = {1:'v1 · o monólito',2:'v2 · a chamada protegida',3:'v3 · o aviso numa fila',4:'v4 · escalar antes de quebrar',5:'v5 · a localização sai'};
+const CARGAS = {parada:'parada', jantar:'jantar', jantar10:'jantar 10×'};
+
+function acao(corpo){ return fetch('/acao',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(corpo)}).then(r=>r.json()).then(e=>{E=e;desenha();}); }
+
+// ---- cabeçalho
+for (let v=1; v<=5; v++){ const b=document.createElement('button'); b.textContent='v'+v; b.dataset.v=v; b.title=NOMES_VERSAO[v]; b.onclick=()=>acao({acao:'versao',v}); $('#versoes').append(b); }
+for (const [k,n] of Object.entries(CARGAS)){ const b=document.createElement('button'); b.textContent=n; b.dataset.carga=k; b.onclick=()=>acao({acao:'carga',modo:k}); $('#cargas').append(b); }
+$('#zerar').onclick = () => acao({acao:'zerar'});
+document.querySelectorAll('#controles button').forEach(b => b.onclick = () => {
+  if (b.dataset.a) return acao({acao:b.dataset.a});
+  if (b.dataset.rede){ const c={acao:'rede',nome:b.dataset.rede}; if (b.dataset.atraso!==undefined) c.atraso=+b.dataset.atraso; if (b.dataset.fora!==undefined) c.fora=b.dataset.fora==='1'; return acao(c); }
+  const k=b.dataset.cfg, ligado=estaLigado(b);
+  let v = ligado ? (b.dataset.off ?? false) : (b.dataset.on ?? true);
+  if (k==='timeout_ms'||k==='instancias') v=+v;
+  acao({acao:'config',chave:k,valor:v});
+});
+function estaLigado(b){
+  const v=E.config[b.dataset.cfg];
+  return b.dataset.on!==undefined ? String(v)===b.dataset.on : !!v;
+}
+
+// ---- saúde das peças, a partir das medidas dos últimos 3 s
+function janela(serie, n=3){ const s=serie.slice(-n); const ok=s.reduce((a,x)=>a+x.ok,0), er=s.reduce((a,x)=>a+x.erro,0);
+  const p=s.map(x=>x.p95).filter(x=>x!=null); return {ok, er, pct: ok+er? er/(ok+er):0, p95: p.length? Math.max(...p):null, total:ok+er}; }
+function saude(){
+  const c=E.config, r=E.rede, carga=E.carga!=='parada';
+  const card=janela(E.series.cardapio), ped=janela(E.series.pedido);
+  const h={};
+  const nivel = (w) => !w.total ? null : (w.pct>0.1 || (w.p95??0)>1000) ? 'er' : ((w.p95??0)>300 || w.pct>0) ? 'am' : 'ok';
+  h.app = carga ? nivel(card) : null;  // o app fica vermelho quando o cardápio sofre: é o dano colateral que a aula mostra
+  h.gw = r.pagamento.fora||r.pagamento.atraso>=1000 ? 'er' : 'ok';
+  h.rest = r.restaurante.fora||r.restaurante.atraso>=1000 ? 'er' : (r.restaurante.atraso ? 'am':'ok');
+  h.push='ok';
+  const ests=(E.apps||[]).map(a=>a.circuit_breaker).filter(Boolean);
+  h.disj = ests.includes('aberto') ? 'er' : ests.includes('meio-aberto') ? 'am' : 'ok';
+  h.fila = (E.fila??0)>20 ? 'am' : 'ok';
+  h.db = carga && !c.cache && (card.p95??0)>300 ? 'am' : null;
+  h.cache = 'ok'; h.lb='ok'; h.loc='ok';
+  return {h, card, ped};
+}
+
+// ---- o diagrama: só o que está rodando
+function pecas(){
+  const c=E.config, p={cli:['Cliente','app e site','cliente'], ent:['Entregador','app','cliente'], app:['Rango','monólito','app'],
+    db:['PostgreSQL','','db'], gw:['Gateway de pagamento','terceiro','terc'], rest:['Sistema do restaurante','terceiro','terc'], push:['Provedor de push','terceiro','terc']};
+  const s=[]; const entrada = c.instancias===2 ? 'lb' : 'app';
+  if (c.instancias===2){ p.lb=['nginx','load balancer','borda']; p.app[1]='monólito · 2 instâncias'; }
+  if (c.cache) p.cache=['Redis','cache','cache'];
+  s.push(['cli',entrada,0],['ent',entrada,0]);
+  if (entrada==='lb') s.push(['lb','app',0]);
+  if (c.cache) s.push(['app','cache',0]);
+  s.push(['app','db',0]);
+  if (c.timeout_ms||c.circuit_breaker||c.bulkhead){ const n=[c.timeout_ms&&`Timeout ${c.timeout_ms/1000} s`, c.circuit_breaker&&'circuit breaker', c.bulkhead&&'bulkhead'].filter(Boolean).join(' + ');
+    p.disj=[n[0].toUpperCase()+n.slice(1),'','prot']; s.push(['app','disj',0],['disj','gw',0]); }
+  else s.push(['app','gw',0]);
+  if (c.aviso==='fila'){ p.fila=['Fila','RabbitMQ','fila']; s.push(['app','fila',1],['fila','rest',1],['fila','push',1]); }
+  else s.push(['app','rest',0],['app','push',0]);
+  if (c.posicoes==='servico'){ p.loc=['Localização','serviço · Redis','app']; s.push(['ent','loc',0,'bottom','left']); }
+  return {p, s};
+}
+function versaoAtual(){ const c=E.config; let v=1; if (c.timeout_ms||c.circuit_breaker||c.bulkhead) v=2; if (c.aviso==='fila') v=3; if (c.cache||c.instancias===2) v=4; if (c.posicoes==='servico') v=5; return v; }
+function ancora([x,y,w,h], lado, [ox,oy,ow,oh]){
+  const cx=x+w/2, cy=y+h/2;
+  if (lado==='auto'){ const dx=ox+ow/2-cx, dy=oy+oh/2-cy; lado = Math.abs(dx)/(w/2+1) >= Math.abs(dy)/(h/2+1) ? (dx>0?'right':'left') : (dy>0?'bottom':'top'); }
+  return {right:[x+w,cy],left:[x,cy],top:[cx,y],bottom:[cx,y+h]}[lado];
+}
+function rotulo(id, H){
+  const c=E.config, r=E.rede;
+  if (id==='app' && H.card.p95!=null) return `cardápio p95 ${fmt(H.card.p95)}`;
+  if (id==='gw') return r.pagamento.fora?'fora do ar': r.pagamento.atraso?`responde em ${((300+r.pagamento.atraso)/1000).toLocaleString('pt-BR')} s`:'responde em 0,3 s';
+  if (id==='rest') return r.restaurante.fora?'fora do ar': r.restaurante.atraso?`responde em ${((150+r.restaurante.atraso)/1000).toLocaleString('pt-BR')} s`:'responde em 0,15 s';
+  if (id==='disj'){ const e=(E.apps||[]).map(a=>a.circuit_breaker).filter(Boolean); const uso=Math.max(0,...(E.apps||[]).map(a=>a.pagamento_em_uso??0));
+    return c.circuit_breaker ? (e.includes('aberto')?'ABERTO':e.includes('meio-aberto')?'MEIO-ABERTO':'fechado') : c.timeout_ms ? `desiste em ${(c.timeout_ms/1000).toLocaleString('pt-BR')} s` : `${uso} de 3 chamadas`; }
+  if (id==='fila') return `${E.fila??'?'} esperando`;
+  return null;
+}
+function fmt(ms){ return ms>=1000 ? (ms/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})+' s' : Math.round(ms)+' ms'; }
+function desenhaDiagrama(H){
+  const {p,s}=pecas(); const v=versaoAtual();
+  $('#titdiag').textContent = 'O que está rodando · ' + NOMES_VERSAO[v];
+  let o='<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3d4f66"/></marker></defs>';
+  const carga = E.carga!=='parada';
+  for (const [a,b,tr,sa='auto',ch='auto'] of s){
+    const [x1,y1]=ancora(POS[a],sa,POS[b]), [x2,y2]=ancora(POS[b],ch,POS[a]);
+    o+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#3d4f66" stroke-width="2.5" ${tr?'stroke-dasharray="9 7"':''} marker-end="url(#ah)" class="${carga?'flui':''}"/>`;
+  }
+  if (c_copias()) { const [x,y,w,h]=POS.app; o+=`<rect x="${x+14}" y="${y-14}" width="${w}" height="${h}" rx="14" fill="#eaf2fc" stroke="#93a3b8" stroke-width="2"/>`; }
+  for (const [id,[nome,sub,tipo]] of Object.entries(p)){
+    const [x,y,w,h]=POS[id]; const nv=H.h[id];
+    let fill={cliente:'#f2f5f9',app:'#cfe0f7',db:'#fff',cache:'#eaf2fc',terc:'#fff',fila:'#fff9b1',prot:'#e8f6ee',borda:'#f2f5f9'}[tipo], stroke='#93a3b8', sw=2;
+    if (nv && tipo!=='cliente'){ fill = tipo==='fila'&&nv==='ok' ? fill : COR[nv][0]; stroke=COR[nv][1]; sw = nv==='ok'?2.5:4; }
+    const dash = tipo==='terc' ? 'stroke-dasharray="10 7"' : '';
+    if (tipo==='db'||tipo==='cache'){ const ry=Math.min(20,h*.14);
+      o+=`<path d="M${x},${y+ry} L${x},${y+h-ry} A${w/2},${ry} 0 0 0 ${x+w},${y+h-ry} L${x+w},${y+ry}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/><ellipse cx="${x+w/2}" cy="${y+ry}" rx="${w/2}" ry="${ry}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
+    } else if (tipo==='borda'){ const q=w*.25; o+=`<polygon points="${x+q},${y} ${x+w-q},${y} ${x+w},${y+h/2} ${x+w-q},${y+h} ${x+q},${y+h} ${x},${y+h/2}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
+    } else o+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${tipo==='fila'?0:14}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" ${dash}/>`;
+    const extra=rotulo(id,H); const caberSub = Math.floor((w-16)/7.6); const linhas=[[nome,700,nome.length>17?15:18],...(sub?[[sub,400,sub.length>caberSub?Math.max(11,Math.floor(15*caberSub/sub.length)):15]]:[]),...(extra?[[extra,700,15]]:[])];
+    let yy=y+h/2-(linhas.length-1)*10+6 + ((tipo==='db'||tipo==='cache')?8:0);
+    for (const [t,wt,sz] of linhas){ o+=`<text x="${x+w/2}" y="${yy}" text-anchor="middle" font-size="${sz}" font-weight="${wt}" fill="${extra===t&&nv&&nv!=='ok'?COR[nv][1]:'#13202f'}">${t}</text>`; yy+=21; }
+  }
+  $('#svg').innerHTML=o;
+}
+function c_copias(){ return E.config.instancias===2; }
+
+// ---- gráficos: p95 (linha azul) e erros (área vermelha, em % das requisições)
+function grafico(sel, serie){
+  const W=520,Hh=120,pad=30; const p=serie.map(x=>x.p95); const max=Math.max(500,...p.filter(x=>x!=null));
+  const X=i=>pad+i*(W-pad-6)/(serie.length-1), Y=v=>Hh-18-(v/max)*(Hh-30);
+  let o=`<line x1="${pad}" y1="${Hh-18}" x2="${W-6}" y2="${Hh-18}" stroke="#c5d0de"/>`;
+  for (const g of [max/2,max]) o+=`<line x1="${pad}" y1="${Y(g)}" x2="${W-6}" y2="${Y(g)}" stroke="#eef2f7"/><text x="${pad-4}" y="${Y(g)+4}" font-size="10" text-anchor="end" fill="#5b6b7f">${fmt(g)}</text>`;
+  let area=`M${X(0)},${Hh-18}`; serie.forEach((x,i)=>{ const t=x.ok+x.erro, pc=t?x.erro/t:0; area+=` L${X(i)},${Hh-18-pc*(Hh-30)}`; }); area+=` L${X(serie.length-1)},${Hh-18} Z`;
+  o+=`<path d="${area}" fill="#fdecee" stroke="#c62f3f" stroke-width="1"/>`;
+  let d=''; serie.forEach((x,i)=>{ if (x.p95==null) return; d+=(d?' L':'M')+X(i)+','+Y(x.p95); });
+  o+=`<path d="${d}" fill="none" stroke="#1d5fbf" stroke-width="2.5"/>`;
+  o+=`<text x="${W-6}" y="${Hh-4}" font-size="10" text-anchor="end" fill="#5b6b7f">últimos 60 s · azul: p95 · vermelho: % de erro</text>`;
+  $(sel).innerHTML=o;
+}
+function numeros(sel, w){ $(sel).innerHTML = w.total ? `p95 <b>${w.p95!=null?fmt(w.p95):'—'}</b> · <b>${Math.round(w.ok/3)}</b> ok/s · <b class="${w.er?'er':''}">${Math.round(w.er/3)}</b> erros/s` : 'sem carga'; }
+
+// ---- o mapa
+function desenhaMapa(){
+  const cv=$('#mapa'), g=cv.getContext('2d'), W=cv.width, H=cv.height, m=E.mapa;
+  g.clearRect(0,0,W,H); g.strokeStyle='#e3e9f1'; g.lineWidth=1;
+  for (let i=1;i<10;i++){ g.beginPath(); g.moveTo(i*W/10,0); g.lineTo(i*W/10,H); g.stroke(); g.beginPath(); g.moveTo(0,i*H/10); g.lineTo(W,i*H/10); g.stroke(); }
+  m.restaurantes.forEach(([x,y],i)=>{ const fl=m.flash.includes(i+1);
+    if (fl){ g.fillStyle='rgba(29,95,191,.18)'; g.beginPath(); g.arc(x*W,y*H,22,0,7); g.fill(); }
+    g.fillStyle=fl?'#1d5fbf':'#0b2545'; g.fillRect(x*W-7,y*H-7,14,14); });
+  const sep=E.config.posicoes==='servico';
+  m.entregadores.forEach(([x,y])=>{ g.fillStyle=sep?'#1f8a4c':'#f86624'; g.beginPath(); g.arc(x*W,y*H,5,0,7); g.fill(); });
+  const w=janela(E.series.posicao); $('#npos').innerHTML = `■ restaurantes (azul: pedido agora) · ● entregadores · posições: <b>${Math.round(w.ok/3)}</b>/s ${w.er?`<span class="er">(${Math.round(w.er/3)} erros/s)</span>`:''} → ${sep?'serviço de localização (Redis)':'o banco do pedido (PostgreSQL)'}`;
+}
+
+// ---- resultados, apps e log
+function desenhaResultados(){
+  const r=E.resultados||{};
+  if (r.pedido){ const p=r.pedido;
+    $('#rpedido').innerHTML = `<b class="${p.status===201?'ok':'er'}">${p.status===201?'✓':'✗'} ${p.mensagem}</b> · <b>${fmt(p.ms??0)}</b> no total ${p.app?'· '+p.app:''} <span class="num">(${p.quando})</span>` +
+      '<table>'+(p.etapas||[]).map(e=>`<tr><td>${e.etapa}</td><td class="ms">${fmt(e.ms)}</td><td class="obs">${e.obs||''}</td></tr>`).join('')+'</table>'; }
+  if (r.corrida){ const c=r.corrida;
+    $('#rcorrida').innerHTML = `<p><b>A corrida</b> (${c.seguro?'com a condição na gravação':'sem a condição'}): <b class="${c.vencedores>1?'er':'ok'}">${c.vencedores} vencedor${c.vencedores===1?'':'es'}</b> · ${c.recusados} recusados${c.erros?` · ${c.erros} erros`:''} · o pedido ficou com o entregador ${c.ficou_com} <span class="num">(${c.quando})</span></p>`; }
+  if (r.preco){ const p=r.preco; const br=v=>v==null?'…':'R$ '+v.toLocaleString('pt-BR',{minimumFractionDigits:2});
+    $('#rpreco').innerHTML = `<p><b>O preço</b>: novo ${br(p.novo)} · o cardápio mostra ${br(p.visto)} (${p.fonte??'…'}) ` + (p.ate!=null?`<b class="ok">· atualizou em ${p.ate.toLocaleString('pt-BR')} s</b>`:`<b class="er">· ainda o antigo há ${(p.segundos??0).toLocaleString('pt-BR')} s</b>`) + '</p>'; }
+  $('#apps').innerHTML = (E.apps||[]).map(a => a.erro ? `<span class="chip er">${a.nome||'app'}: ${a.erro}</span>` :
+    `<span class="chip">${a.nome}: ${a.ocupadas}/${a.vagas} vagas ocupadas${E.config.circuit_breaker?' · circuit breaker '+a.circuit_breaker:''}${E.config.bulkhead?' · pagamento '+(a.pagamento_em_uso??0)+'/3':''}${a.nome==='app2'&&E.config.instancias!==2?' · fora do load balancer':''}</span>`).join('');
+  $('#log').textContent = (E.log||[]).join('\n');
+}
+function desenhaBotoes(){
+  document.querySelectorAll('#versoes button').forEach(b=>b.classList.toggle('on', +b.dataset.v===versaoAtual()));
+  document.querySelectorAll('#cargas button').forEach(b=>b.classList.toggle('on', b.dataset.carga===E.carga));
+  document.querySelectorAll('#controles button[data-cfg]').forEach(b=>b.classList.toggle('on', estaLigado(b)));
+  document.querySelectorAll('#controles button[data-rede]').forEach(b=>{ const r=E.rede[b.dataset.rede];
+    const on = b.dataset.fora==='1' ? r.fora : (b.dataset.atraso && +b.dataset.atraso>0 ? r.atraso===+b.dataset.atraso && !r.fora : false); b.classList.toggle('on', on); });
+  $('#modo').textContent = E.modo==='docker' ? '.NET no Docker: nginx · PostgreSQL · Redis · RabbitMQ · Toxiproxy' : '.NET sem Docker (plano B, tudo em memória)';
+}
+function desenha(){ if (!E) return; const H=saude(); desenhaDiagrama(H); grafico('#gcard',E.series.cardapio); grafico('#gped',E.series.pedido);
+  numeros('#ncard',H.card); numeros('#nped',H.ped); desenhaMapa(); desenhaResultados(); desenhaBotoes(); }
+async function ciclo(){ try { E = await (await fetch('/estado')).json(); desenha(); } catch(e){} setTimeout(ciclo, 700); }
+const st=document.createElement('style'); st.textContent='.flui{stroke-dashoffset:0}'; document.head.append(st);
+ciclo();
+</script>
+</body>
+</html>

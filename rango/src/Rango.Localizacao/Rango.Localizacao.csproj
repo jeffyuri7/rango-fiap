@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- O serviço de localização do v5: um deploy à parte, com dado próprio (a última posição de cada entregador, no Redis). -->
+  <ItemGroup>
+    <ProjectReference Include="../Rango.Plataforma/Rango.Plataforma.csproj" />
+  </ItemGroup>
+</Project>

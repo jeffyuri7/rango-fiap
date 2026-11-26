@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!--
+    O Rango: um deploy só (um monólito modular). Este projeto é o host: as rotas, o limite de vagas do servidor
+    e o cenário que o painel liga. As regras ficam nos módulos (Catalogo, Pedidos, Pagamento, Avisos, Entrega).
+  -->
+  <ItemGroup>
+    <ProjectReference Include="../Rango.Catalogo/Rango.Catalogo.csproj" />
+    <ProjectReference Include="../Rango.Pedidos/Rango.Pedidos.csproj" />
+    <ProjectReference Include="../Rango.Pagamento/Rango.Pagamento.csproj" />
+    <ProjectReference Include="../Rango.Avisos/Rango.Avisos.csproj" />
+    <ProjectReference Include="../Rango.Entrega/Rango.Entrega.csproj" />
+  </ItemGroup>
+</Project>

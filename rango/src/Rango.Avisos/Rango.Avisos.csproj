@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Módulo Avisos: avisa o restaurante e o push, esperando (síncrono) ou pela fila (bloco 3). Não tem tabelas. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../Rango.Plataforma/Rango.Plataforma.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Só os testes enxergam o que é internal (para testar o circuit breaker e os dados em memória). -->
+    <InternalsVisibleTo Include="Rango.Tests" />
+  </ItemGroup>
+</Project>

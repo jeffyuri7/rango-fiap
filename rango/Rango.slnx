@@ -1,0 +1,18 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Rango.Api/Rango.Api.csproj" />
+    <Project Path="src/Rango.Avisos/Rango.Avisos.csproj" />
+    <Project Path="src/Rango.Catalogo/Rango.Catalogo.csproj" />
+    <Project Path="src/Rango.Entrega/Rango.Entrega.csproj" />
+    <Project Path="src/Rango.Local/Rango.Local.csproj" />
+    <Project Path="src/Rango.Localizacao/Rango.Localizacao.csproj" />
+    <Project Path="src/Rango.Pagamento/Rango.Pagamento.csproj" />
+    <Project Path="src/Rango.Painel/Rango.Painel.csproj" />
+    <Project Path="src/Rango.Pedidos/Rango.Pedidos.csproj" />
+    <Project Path="src/Rango.Plataforma/Rango.Plataforma.csproj" />
+    <Project Path="src/Rango.Terceiros/Rango.Terceiros.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Rango.Tests/Rango.Tests.csproj" />
+  </Folder>
+</Solution>

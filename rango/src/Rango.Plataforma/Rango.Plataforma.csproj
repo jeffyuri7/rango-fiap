@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    O que a demonstração usa por baixo dos módulos: o cenário que o painel liga (timeout, fila, cache...),
+    o log que o painel mostra, o cache, a fila e o guarda-posições. Cada peça tem duas versões:
+    a de verdade (Redis, RabbitMQ), no Docker, e uma em memória, para o plano B sem Docker.
+  -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="StackExchange.Redis" Version="2.7.33" />
+    <PackageReference Include="RabbitMQ.Client" Version="7.1.2" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- Plano B, sem Docker: o Rango inteiro num processo só, com tudo em memória. dotnet run, e o painel abre em http://localhost:8080 -->
+  <ItemGroup>
+    <ProjectReference Include="../Rango.Api/Rango.Api.csproj" />
+    <ProjectReference Include="../Rango.Localizacao/Rango.Localizacao.csproj" />
+    <ProjectReference Include="../Rango.Terceiros/Rango.Terceiros.csproj" />
+    <ProjectReference Include="../Rango.Painel/Rango.Painel.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!--
+    O painel da demonstração: gera a carga ("o jantar"), mede como um cliente mede (de fora, pelo load balancer),
+    liga o cenário e mostra o diagrama do Rango. A página (painel.html) vai dentro do executável.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="../Rango.Plataforma/Rango.Plataforma.csproj" />
+    <ProjectReference Include="../Rango.Terceiros/Rango.Terceiros.csproj" />
+    <EmbeddedResource Include="painel.html" LogicalName="painel.html" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Módulo Pagamento: a chamada ao gateway (um terceiro, pela rede), com timeout e circuit breaker (Polly). Não tem tabelas. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../Rango.Plataforma/Rango.Plataforma.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Polly.Core" Version="8.4.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Só os testes enxergam o que é internal (para testar o circuit breaker e os dados em memória). -->
+    <InternalsVisibleTo Include="Rango.Tests" />
+  </ItemGroup>
+</Project>
